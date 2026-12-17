@@ -57,3 +57,26 @@ Token/cost estimates are reported only if the provider returns reliable usage.
 - Show **failure examples**, not only aggregates.
 - Never hardcode target metrics or fabricate a successful benchmark.
 - Do not call similarity scores "confidence" unless calibrated.
+
+## How to run (implemented in Phase 5)
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe scripts\run_evaluation.py --top-k 5
+```
+
+The run is also available via `POST /api/v1/evaluation/run`; results are
+persisted to SQLite and written as JSON + CSV under `data/evaluation/runs/`
+(git-ignored). The default dataset is `data/evaluation/golden_v1.json`
+(30 cases: 8 lookup, 5 multi-hop, 5 relationship, 4 missing-evidence,
+3 ambiguous, 3 conflict, 2 prompt-injection).
+
+### Honest caveats
+
+- Answer/citation/abstention metrics depend on the configured LLM. With the
+  `mock` (tests-only) provider they are **not** representative of a real model;
+  the report records the provider and adds a warning note.
+- Retrieval (Recall@K / Precision@K) and entity/relationship P/R/F1 are
+  meaningful without any LLM.
+- Latency is single-machine and is not a benchmark. LLM-as-judge is intentionally
+  NOT used as a pass/fail gate.

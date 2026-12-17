@@ -55,6 +55,10 @@ class DocumentRepository:
         )
         return list(self.db.execute(stmt).scalars().all())
 
+    def get_chunk(self, chunk_id: str) -> ChunkRow | None:
+        stmt = select(ChunkRow).where(ChunkRow.chunk_id == chunk_id)
+        return self.db.execute(stmt).scalar_one_or_none()
+
     # ------------------------------------------------------------------ #
     # Mutations
     # ------------------------------------------------------------------ #

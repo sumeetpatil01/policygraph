@@ -44,7 +44,7 @@ policies, vehicles, claims, and coverage relate.
 | Embeddings + vector search (Chroma) | ✅ Implemented (Phase 2) |
 | Entity/relationship extraction + knowledge graph | ✅ Implemented (Phase 3) |
 | Hybrid RAG, grounded answers, citations, abstention | ✅ Implemented (Phase 4) |
-| Golden-set evaluation harness (30+ cases) | ⏳ Planned (Phase 5) |
+| Golden-set evaluation harness (30+ cases) | ✅ Implemented (Phase 5) |
 | Ask / Documents / Graph / Evaluation UI | ⏳ Planned (Phase 6) |
 | Hardening, CI, docs, demo script | 🟡 In progress (Phase 7) |
 
@@ -136,6 +136,8 @@ curl http://127.0.0.1:8000/api/v1/documents/DOC-5001/chunks
 curl http://127.0.0.1:8000/api/v1/graph/entities/POL-1001
 curl "http://127.0.0.1:8000/api/v1/graph/neighbors/CUST-0001?hops=2"
 curl -X POST http://127.0.0.1:8000/api/v1/query -H "Content-Type: application/json" -d "{\"question\":\"What coverage is listed in policy POL-1001?\"}"
+curl -X POST http://127.0.0.1:8000/api/v1/evaluation/run -H "Content-Type: application/json" -d "{}"
+curl http://127.0.0.1:8000/api/v1/evaluation/runs
 ```
 
 
@@ -200,17 +202,25 @@ npm run build
 Evaluation harness (Phase 5) will be runnable via
 `backend/scripts/run_evaluation.py` and `POST /api/v1/evaluation/run`.
 
-### Actual results (as of Phase 4)
+### Actual results (as of Phase 5)
 
-- Backend tests: **83 passed** (`pytest`, run 2026-12-17).
+- Backend tests: **97 passed** (`pytest`, run 2026-12-17).
 - Lint: `ruff check .` → **All checks passed**.
 - Synthetic dataset: 5 customers, 5 policies, 5 vehicles, 6 coverage types,
-  10 claims, **16 documents** (4 PDF + 12 TXT) → **17 chunks / 17 vectors**.
-- Knowledge graph: **29 entities / 43 relationships**.
-- Grounded Q&A (mock provider over the real index): *"What coverage is listed in
-  policy POL-1001?"* → `answered` with a verified citation to
-  `POL-1001_coverage_schedule.txt` (page 1) and graph facts; an unrelated question
-  → `insufficient_evidence` (top score 0.099 below the 0.2 threshold).
+  10 claims, **16 documents** (4 PDF + 12 TXT) → **17 chunks / 17 vectors**;
+  knowledge graph **29 entities / 43 relationships**.
+- **Evaluation harness** (`python scripts/run_evaluation.py`, golden v1, 30 cases,
+  embedding = sentence-transformers, LLM = `mock`, k=5):
+  - Retrieval Recall@5 **0.771**, Precision@5 **0.173**
+  - Entity extraction F1 **0.885** (P 0.793 / R 1.000)
+  - Relationship extraction F1 **0.464** (P 0.302 / R 1.000)
+  - Citation precision **0.792**, citation coverage **0.792**
+  - Abstention accuracy **0.700**; latency mean 68 ms / p50 23 ms / p95 37 ms
+  > ⚠️ Answer/citation/abstention numbers used the **mock** provider, so they are
+  > **not** representative of a real LLM — the report records this explicitly.
+  > Retrieval + extraction metrics are meaningful regardless of the LLM.
+- Grounded Q&A smoke test: *"What coverage is listed in policy POL-1001?"* →
+  `answered` with a verified citation; unrelated question → `insufficient_evidence`.
 - Embeddings: default `auto` resolved to **sentence-transformers**
   (`all-MiniLM-L6-v2`, dim 384); tests use the offline `hash` provider.
 - Server smoke test: `GET /api/v1/health` →

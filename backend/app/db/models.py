@@ -90,3 +90,35 @@ class RelationshipRow(Base):
     source_document_id: Mapped[str] = mapped_column(String(64), index=True)
     source_chunk_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     source_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class EvalRunRow(Base):
+    """A persisted evaluation run (summary + configuration)."""
+
+    __tablename__ = "evaluation_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    dataset_version: Mapped[str] = mapped_column(String(32))
+    provider: Mapped[str] = mapped_column(String(32))
+    embedding_provider: Mapped[str] = mapped_column(String(32))
+    embedding_model: Mapped[str] = mapped_column(String(160), default="")
+    model: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    k: Mapped[int] = mapped_column(Integer, default=5)
+    sample_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[str] = mapped_column(String(40))
+    commit: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    metrics_json: Mapped[str] = mapped_column(Text, default="{}")
+    notes_json: Mapped[str] = mapped_column(Text, default="[]")
+
+
+class EvalCaseResultRow(Base):
+    """A persisted per-case evaluation result."""
+
+    __tablename__ = "evaluation_case_results"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[str] = mapped_column(String(64), index=True)
+    case_id: Mapped[str] = mapped_column(String(32), index=True)
+    result_json: Mapped[str] = mapped_column(Text, default="{}")
+

@@ -67,8 +67,11 @@ data/evaluation/*.pdf
 data/evaluation/*.txt
 data/evaluation/*.json
 data/evaluation/*.csv
+data/evaluation/runs/
 !data/synthetic/.gitkeep
 !data/evaluation/.gitkeep
+# The curated golden dataset is a committed deliverable.
+!data/evaluation/golden_*.json
 
 # --- Evaluation outputs ---
 backend/evaluation_out/
