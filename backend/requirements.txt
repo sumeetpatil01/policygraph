@@ -1,0 +1,6 @@
+# PolicyGraph backend runtime dependencies (Phase 0).
+# Install: python -m pip install -r requirements.txt
+fastapi>=0.115,<0.116
+uvicorn[standard]>=0.32,<0.33
+pydantic>=2.9,<3
+pydantic-settings>=2.5,<3

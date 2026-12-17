@@ -1,0 +1,81 @@
+# ---------------------------------------------------------------------------
+# PolicyGraph .gitignore
+# Never commit secrets, local databases, uploaded documents, or caches.
+# ---------------------------------------------------------------------------
+
+# --- Environment / secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+ENV/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+.tox/
+.nox/
+
+# --- Node / frontend ---
+node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+
+# --- Runtime data (generated, never committed) ---
+data/uploads/
+data/chroma/
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+data/processed/
+data/documents/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Synthetic + evaluation JSON generated artifacts (keep the generators, not outputs)
+data/synthetic/*.pdf
+data/synthetic/*.json
+data/synthetic/*.csv
+data/evaluation/*.json
+data/evaluation/*.csv
+!data/synthetic/.gitkeep
+!data/evaluation/.gitkeep
+
+# --- Evaluation outputs ---
+backend/evaluation_out/
+evaluation_runs/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp

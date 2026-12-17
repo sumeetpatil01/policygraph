@@ -1,0 +1,191 @@
+# PolicyGraph
+
+**Insurance document intelligence & knowledge graph platform** — a local-first
+research/portfolio prototype that ingests fictional insurance documents, builds
+a knowledge graph, and answers natural-language questions with **source-level
+citations**.
+
+> ⚠️ **All sample insurance data in this project is fictional / synthetic.**
+> PolicyGraph is a **research and portfolio prototype**. It is **not** a real
+> insurance decision system, does **not** make coverage determinations, and does
+> **not** provide legal or financial advice.
+
+---
+
+## 1. Problem
+
+Insurance operations teams work with many related documents — policy wording,
+coverage schedules, claim forms, endorsements, vehicle records, and customer
+correspondence. Searching text alone cannot answer relationship questions such
+as *which claims belong to a policy* or *which coverage applies to a specific
+insured vehicle*.
+
+## 2. Solution
+
+PolicyGraph accepts fictional PDF/TXT documents, extracts and chunks text,
+indexes it for semantic retrieval, extracts structured entities/relationships
+into a knowledge graph, and answers questions using **hybrid retrieval**
+(vector search + graph traversal) with mandatory citations and honest
+abstention when evidence is missing.
+
+**Intended user:** a fictional insurance operations analyst who needs to find
+information across policy and claims documents and understand how customers,
+policies, vehicles, claims, and coverage relate.
+
+## 3. Features & implementation status
+
+| Feature | Status |
+|---|---|
+| Repo scaffold, config, structured logging, error envelopes | ✅ Implemented (Phase 0) |
+| Health + system-status API | ✅ Implemented (Phase 0) |
+| React UI shell + System Status page | ✅ Implemented (Phase 0) |
+| Deterministic synthetic data generator | ⏳ Planned (Phase 1) |
+| PDF/TXT ingestion, chunking, metadata | ⏳ Planned (Phase 1) |
+| Embeddings + vector search (Chroma) | ⏳ Planned (Phase 2) |
+| Entity/relationship extraction + knowledge graph | ⏳ Planned (Phase 3) |
+| Hybrid RAG, grounded answers, citations, abstention | ⏳ Planned (Phase 4) |
+| Golden-set evaluation harness (30+ cases) | ⏳ Planned (Phase 5) |
+| Ask / Documents / Graph / Evaluation UI | ⏳ Planned (Phase 6) |
+| Hardening, CI, docs, demo script | 🟡 In progress (Phase 7) |
+
+This table is updated as each phase is completed and verified — no phase is
+marked done until its tests/validation have actually been run.
+
+## 4. Architecture
+
+```text
+        React UI (Vite + TS)   Upload · Ask · Explore · Evaluation · Status
+                    │  REST / JSON  (/api/v1)
+                    ▼
+              FastAPI application
+       routes · validation · error envelope · request IDs
+                    │
+   ┌────────────────┼─────────────────────────┐
+   ▼                ▼                          ▼
+Ingestion      Hybrid retrieval           Evaluation
+PDF/text parse  vector + graph             golden dataset
+chunk+metadata  rank + evidence            metrics + report
+   │                │            │              │
+   ▼                ▼            ▼              ▼
+SQLite metadata  Chroma       NetworkX      Eval records
+(docs/entities)  vectors      graph         (JSON/SQLite)
+                    │
+                    ▼
+             LLM provider (optional)
+             prompt + schema + grounded response
+```
+
+See [`docs/architecture.md`](docs/architecture.md) for details.
+
+## 5. Tech stack
+
+- **Backend:** Python 3.11+ (developed on 3.12), FastAPI, Pydantic v2,
+  Uvicorn, SQLAlchemy 2.x + SQLite, PyMuPDF, sentence-transformers, ChromaDB,
+  NetworkX, pytest/httpx, Ruff.
+- **Frontend:** React + TypeScript + Vite.
+- **Why:** a local-first modular monolith keeps the prototype reproducible and
+  explainable without introducing microservices, queues, or hosted databases.
+
+## 6. Repository structure
+
+```text
+policygraph/
+├── backend/   FastAPI app, services, evaluation, tests, scripts
+├── frontend/  React + TypeScript + Vite UI
+├── data/      synthetic + evaluation data (generated outputs git-ignored)
+├── docs/      architecture, data-model, evaluation methodology, demo, limitations
+├── .github/   CI workflow
+├── .env.example
+└── README.md
+```
+
+## 7. Prerequisites
+
+- Python 3.11+
+- Node.js 20.19+ or 22.12+ (developed on 22.23) and npm
+- Git
+
+## 8. Backend — setup & run
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+Copy-Item ..\.env.example .env      # edit values as needed (never commit .env)
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+- API docs: <http://127.0.0.1:8000/docs>
+- Health: `GET http://127.0.0.1:8000/api/v1/health`
+
+## 9. Frontend — setup & run
+
+```powershell
+cd frontend
+npm install
+npm run dev        # http://localhost:5173  (proxies /api to :8000)
+```
+
+Other commands: `npm run typecheck`, `npm run build`, `npm run preview`.
+
+## 10. Configure the LLM provider (optional)
+
+Copy `.env.example` to `.env` and set `LLM_PROVIDER`, `LLM_API_KEY`, and
+`LLM_MODEL`. **Without a configured provider the app honestly reports that no
+model is available and returns an insufficient-evidence response** instead of
+fabricating answers. Ingestion, retrieval, graph exploration, and evaluation
+plumbing still run. A `mock` provider exists for tests only.
+
+## 11. Example questions
+
+- *What coverage is listed in policy POL-1001?*
+- *Which claims are associated with customer CUST-0001?*
+- *Which policy covers vehicle VEH-3001?*
+- *Summarize the deductible and exclusions in policy POL-1002. Cite the source.*
+- *Does the uploaded evidence establish that claim CLM-2001 is covered?*
+- *What information is missing to answer this question?*
+
+## 12. Tests, lint, evaluation
+
+```powershell
+# backend
+cd backend
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m ruff check .
+
+# frontend
+cd frontend
+npm run typecheck
+npm run build
+```
+
+Evaluation harness (Phase 5) will be runnable via
+`backend/scripts/run_evaluation.py` and `POST /api/v1/evaluation/run`.
+
+### Actual results (as of Phase 0)
+
+- Backend unit tests: **4 passed** (`pytest`, run 2026-12-17).
+- Lint: `ruff check .` → **All checks passed**.
+- Server smoke test: `GET /api/v1/health` →
+  `{"status":"ok","app":"PolicyGraph","version":"0.1.0"}`.
+
+Evaluation metrics will be added here **only after the harness is actually
+run**. No fabricated benchmark numbers are used anywhere in this repository.
+
+## 13. Security & privacy
+
+Synthetic data only; server-side generated filenames; upload type/size limits;
+`.env` git-ignored; error messages sanitized (no stack traces/paths/secrets);
+retrieved document text treated as untrusted (prompt-injection mitigation);
+bounded graph traversal. See [`docs/limitations.md`](docs/limitations.md).
+
+## 14. Limitations & future work
+
+Synthetic data only; no OCR in v1 (scanned PDFs warn, not parsed); no real
+insurer integrations; not a coverage-adjudication tool. Full list in
+[`docs/limitations.md`](docs/limitations.md).
+
+## 15. License
+
+MIT — see [`LICENSE`](LICENSE).
+
