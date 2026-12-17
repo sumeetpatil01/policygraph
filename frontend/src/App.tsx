@@ -1,7 +1,10 @@
 // PolicyGraph application shell with simple tab navigation.
 import { useState } from "react";
 
-import { Placeholder } from "./components/Placeholder";
+import { Ask } from "./pages/Ask";
+import { Documents } from "./pages/Documents";
+import { Evaluation } from "./pages/Evaluation";
+import { KnowledgeGraph } from "./pages/KnowledgeGraph";
 import { SystemStatus } from "./pages/SystemStatus";
 
 type Tab = "ask" | "documents" | "graph" | "evaluation" | "status";
@@ -49,30 +52,10 @@ export default function App() {
 
       <main className="content">
         {tab === "status" && <SystemStatus />}
-        {tab === "ask" && (
-          <Placeholder
-            title="Ask"
-            description="Natural-language questions with grounded answers, citations, and graph facts used."
-          />
-        )}
-        {tab === "documents" && (
-          <Placeholder
-            title="Documents"
-            description="Upload synthetic PDF/TXT documents, view ingestion status, warnings, and metadata."
-          />
-        )}
-        {tab === "graph" && (
-          <Placeholder
-            title="Knowledge Graph"
-            description="Search entities, inspect nodes/edges with provenance, and run bounded traversal."
-          />
-        )}
-        {tab === "evaluation" && (
-          <Placeholder
-            title="Evaluation"
-            description="Run the golden-set evaluation and inspect actual metrics and case-level failures."
-          />
-        )}
+        {tab === "ask" && <Ask />}
+        {tab === "documents" && <Documents />}
+        {tab === "graph" && <KnowledgeGraph />}
+        {tab === "evaluation" && <Evaluation />}
       </main>
     </div>
   );

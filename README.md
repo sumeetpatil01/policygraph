@@ -45,7 +45,7 @@ policies, vehicles, claims, and coverage relate.
 | Entity/relationship extraction + knowledge graph | ✅ Implemented (Phase 3) |
 | Hybrid RAG, grounded answers, citations, abstention | ✅ Implemented (Phase 4) |
 | Golden-set evaluation harness (30+ cases) | ✅ Implemented (Phase 5) |
-| Ask / Documents / Graph / Evaluation UI | ⏳ Planned (Phase 6) |
+| Ask / Documents / Graph / Evaluation UI | ✅ Implemented (Phase 6) |
 | Hardening, CI, docs, demo script | 🟡 In progress (Phase 7) |
 
 This table is updated as each phase is completed and verified — no phase is
@@ -202,10 +202,10 @@ npm run build
 Evaluation harness (Phase 5) will be runnable via
 `backend/scripts/run_evaluation.py` and `POST /api/v1/evaluation/run`.
 
-### Actual results (as of Phase 5)
+### Actual results (as of Phase 6)
 
-- Backend tests: **97 passed** (`pytest`, run 2026-12-17).
-- Lint: `ruff check .` → **All checks passed**.
+- Backend tests: **97 passed** (`pytest`, run 2026-12-17); `ruff check .` → **All checks passed**.
+- Frontend: `npm run typecheck` → **pass**; `npm run build` → **pass** (Vite 7, 33 modules).
 - Synthetic dataset: 5 customers, 5 policies, 5 vehicles, 6 coverage types,
   10 claims, **16 documents** (4 PDF + 12 TXT) → **17 chunks / 17 vectors**;
   knowledge graph **29 entities / 43 relationships**.
@@ -219,8 +219,8 @@ Evaluation harness (Phase 5) will be runnable via
   > ⚠️ Answer/citation/abstention numbers used the **mock** provider, so they are
   > **not** representative of a real LLM — the report records this explicitly.
   > Retrieval + extraction metrics are meaningful regardless of the LLM.
-- Grounded Q&A smoke test: *"What coverage is listed in policy POL-1001?"* →
-  `answered` with a verified citation; unrelated question → `insufficient_evidence`.
+- UI: **Ask** (citations + graph facts + honest states), **Documents**, **Knowledge
+  Graph**, **Evaluation**, **System Status** all implemented.
 - Embeddings: default `auto` resolved to **sentence-transformers**
   (`all-MiniLM-L6-v2`, dim 384); tests use the offline `hash` provider.
 - Server smoke test: `GET /api/v1/health` →
