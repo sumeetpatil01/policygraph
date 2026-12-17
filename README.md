@@ -42,7 +42,7 @@ policies, vehicles, claims, and coverage relate.
 | Deterministic synthetic data generator | ✅ Implemented (Phase 1) |
 | PDF/TXT ingestion, chunking, metadata, dedup | ✅ Implemented (Phase 1) |
 | Embeddings + vector search (Chroma) | ✅ Implemented (Phase 2) |
-| Entity/relationship extraction + knowledge graph | ⏳ Planned (Phase 3) |
+| Entity/relationship extraction + knowledge graph | ✅ Implemented (Phase 3) |
 | Hybrid RAG, grounded answers, citations, abstention | ⏳ Planned (Phase 4) |
 | Golden-set evaluation harness (30+ cases) | ⏳ Planned (Phase 5) |
 | Ask / Documents / Graph / Evaluation UI | ⏳ Planned (Phase 6) |
@@ -133,6 +133,8 @@ and 16 documents (4 PDF + 12 TXT) into a local SQLite database. Inspect results:
 ```powershell
 curl http://127.0.0.1:8000/api/v1/documents
 curl http://127.0.0.1:8000/api/v1/documents/DOC-5001/chunks
+curl http://127.0.0.1:8000/api/v1/graph/entities/POL-1001
+curl "http://127.0.0.1:8000/api/v1/graph/neighbors/CUST-0001?hops=2"
 ```
 
 
@@ -197,13 +199,16 @@ npm run build
 Evaluation harness (Phase 5) will be runnable via
 `backend/scripts/run_evaluation.py` and `POST /api/v1/evaluation/run`.
 
-### Actual results (as of Phase 2)
+### Actual results (as of Phase 3)
 
-- Backend tests: **44 passed** (`pytest`, run 2026-12-17).
+- Backend tests: **66 passed** (`pytest`, run 2026-12-17).
 - Lint: `ruff check .` → **All checks passed**.
 - Synthetic dataset: 5 customers, 5 policies, 5 vehicles, 6 coverage types,
-  10 claims, **16 documents** (4 PDF + 12 TXT); all 16 ingested producing
-  **17 chunks / 17 vectors** with preserved page/chunk provenance.
+  10 claims, **16 documents** (4 PDF + 12 TXT) → **17 chunks / 17 vectors**.
+- Knowledge graph (rebuilt from ingested documents): **29 entities /
+  43 relationships**. Examples: `claims_for_customer(CUST-0001)` →
+  `{CLM-2001, CLM-2009}`; `coverage_for_policy(POL-1001)` → `{COV-4001..4004}`;
+  `policy_for_vehicle(VEH-3001)` → `{POL-1001}`.
 - Embeddings: default `auto` resolved to **sentence-transformers**
   (`all-MiniLM-L6-v2`, dim 384); tests use the offline `hash` provider.
 - Server smoke test: `GET /api/v1/health` →

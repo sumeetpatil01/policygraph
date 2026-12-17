@@ -16,11 +16,13 @@ from app.core.errors import (
     ValidationError,
 )
 from app.core.logging import get_logger
+from app.db.graph_repository import GraphRepository
 from app.db.repositories import DocumentRepository
 from app.schemas.document import Chunk, IngestionResult
 from app.services import pdf_extractor
 from app.services.chunking import chunk_pages
 from app.services.embeddings import EmbeddingProvider, get_embedding_provider
+from app.services.entity_extraction import extract_from_document
 from app.services.vector_store import (
     VectorStore,
     build_chunk_metadata,
@@ -149,7 +151,7 @@ class IngestionService:
 
         stored_path = self._store_file(doc_id, extension, content)
 
-        self.repo.add_document(
+        doc_row = self.repo.add_document(
             document_id=doc_id,
             doc_type=doc_type,
             filename=filename,
@@ -182,13 +184,25 @@ class IngestionService:
             )
             warnings.extend(vector_warnings)
 
+        entity_count = 0
+        relationship_count = 0
+        if chunks:
+            outcome = extract_from_document(self.repo.to_metadata(doc_row), chunks)
+            graph_repo = GraphRepository(self.db)
+            entity_count = graph_repo.add_entities(outcome.entities)
+            relationship_count = graph_repo.add_relationships(outcome.relationships)
+            self.db.commit()
+
         logger.info(
-            "ingested document_id=%s status=%s pages=%d chunks=%d vectors=%d",
+            "ingested document_id=%s status=%s pages=%d chunks=%d vectors=%d "
+            "entities=%d relationships=%d",
             doc_id,
             status,
             extraction.page_count,
             len(chunks),
             vector_count,
+            entity_count,
+            relationship_count,
         )
         return IngestionResult(
             document_id=doc_id,
@@ -198,6 +212,8 @@ class IngestionService:
             page_count=extraction.page_count,
             chunk_count=len(chunks),
             vector_count=vector_count,
+            entity_count=entity_count,
+            relationship_count=relationship_count,
             content_hash=content_hash,
             warnings=warnings,
         )

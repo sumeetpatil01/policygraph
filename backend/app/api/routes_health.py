@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app import __version__
 from app.core.config import get_settings
+from app.db.graph_repository import GraphRepository
 from app.db.repositories import DocumentRepository
 from app.db.session import get_db
 from app.schemas.system import HealthResponse, ProviderStatus, StatusResponse
@@ -42,6 +43,8 @@ def status(db: Session = Depends(get_db)) -> StatusResponse:
     except Exception:  # noqa: BLE001 - status must not fail if vectors are unavailable
         vector_count = 0
 
+    graph_repo = GraphRepository(db)
+
     return StatusResponse(
         status="ok",
         version=__version__,
@@ -49,5 +52,7 @@ def status(db: Session = Depends(get_db)) -> StatusResponse:
         document_count=repo.count_documents(),
         chunk_count=repo.count_chunks(),
         vector_count=vector_count,
+        entity_count=graph_repo.count_entities(),
+        relationship_count=graph_repo.count_relationships(),
         providers=ProviderStatus(**provider_info),
     )

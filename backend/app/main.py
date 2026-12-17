@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api import routes_documents, routes_health, routes_search
+from app.api import routes_documents, routes_graph, routes_health, routes_search
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger, request_id_var
@@ -61,6 +61,7 @@ def create_app() -> FastAPI:
     app.include_router(routes_health.router, prefix="/api/v1")
     app.include_router(routes_documents.router, prefix="/api/v1")
     app.include_router(routes_search.router, prefix="/api/v1")
+    app.include_router(routes_graph.router, prefix="/api/v1")
 
     logger.info("PolicyGraph app created (env=%s, version=%s)", settings.environment, __version__)
     return app

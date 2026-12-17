@@ -58,3 +58,35 @@ class ChunkRow(Base):
     char_count: Mapped[int] = mapped_column(Integer, default=0)
 
     document: Mapped[DocumentRow] = relationship(back_populates="chunks")
+
+
+class EntityRow(Base):
+    """A graph entity with source provenance."""
+
+    __tablename__ = "entities"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    entity_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    entity_type: Mapped[str] = mapped_column(String(32), index=True)
+    canonical_name: Mapped[str] = mapped_column(String(255))
+    attributes_json: Mapped[str] = mapped_column(Text, default="{}")
+    source_document_id: Mapped[str] = mapped_column(String(64), index=True)
+    source_chunk_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    source_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    extraction_method: Mapped[str] = mapped_column(String(16), default="rule")
+
+
+class RelationshipRow(Base):
+    """A graph relationship with source provenance."""
+
+    __tablename__ = "relationships"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    relationship_id: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    source_entity_id: Mapped[str] = mapped_column(String(64), index=True)
+    relationship_type: Mapped[str] = mapped_column(String(32), index=True)
+    target_entity_id: Mapped[str] = mapped_column(String(64), index=True)
+    attributes_json: Mapped[str] = mapped_column(Text, default="{}")
+    source_document_id: Mapped[str] = mapped_column(String(64), index=True)
+    source_chunk_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    source_page: Mapped[int | None] = mapped_column(Integer, nullable=True)

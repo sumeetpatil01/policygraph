@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFoundError, ValidationError
+from app.db.graph_repository import GraphRepository
 from app.db.repositories import DocumentRepository
 from app.db.session import get_db
 from app.schemas.document import (
@@ -108,6 +109,7 @@ def delete_document(
 
     source_path = row.source_path
     deleted, chunks_deleted = repo.delete(document_id)
+    GraphRepository(db).delete_for_document(document_id)
     db.commit()
 
     if source_path:
