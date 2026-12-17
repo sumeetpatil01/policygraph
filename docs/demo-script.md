@@ -19,5 +19,9 @@
 
 ## Status
 
-This script becomes fully executable once Phases 1–7 are complete. As of
-Phase 0, steps 1 (status page) and 8 (tests) are runnable; the rest are planned.
+All steps above are runnable as of Phase 7: the UI provides upload, ask with
+citations, graph exploration, evaluation, and system status; the backend exposes
+`/documents`, `/query`, `/graph`, and `/evaluation` endpoints.
+
+Only demonstrate values produced by actually running the code — never fabricated
+scores or fake "live" activity.

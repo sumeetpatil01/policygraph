@@ -22,6 +22,8 @@ coverage adjudication, or legal/financial advice.
   key, answers abstain by design rather than fabricating text.
 - **No authentication / multi-tenancy.** Not included in the first version.
 - **Extraction is bounded** to an allow-list of entity/relationship types.
+- **The API never returns** internal filesystem paths, stack traces, or secret
+  values; errors use a stable sanitized envelope.
 
 ## Deliberate non-goals (v1)
 

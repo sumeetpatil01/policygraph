@@ -140,7 +140,6 @@ class DocumentRepository:
             effective_date=row.effective_date,
             expiry_date=row.expiry_date,
             page_count=row.page_count,
-            source_path=row.source_path,
             content_hash=row.content_hash,
             status=row.status,
             warning=row.warning,

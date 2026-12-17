@@ -25,6 +25,14 @@ jobs:
         run: python -m ruff check .
       - name: Tests (pytest)
         run: python -m pytest
+      - name: End-to-end smoke (generate, ingest, evaluate)
+        env:
+          LLM_PROVIDER: mock
+          EMBEDDING_PROVIDER: hash
+        run: |
+          python scripts/generate_demo_data.py
+          python scripts/ingest_demo_data.py --reset
+          python scripts/run_evaluation.py --top-k 5
 
   frontend:
     name: Frontend (typecheck + build)

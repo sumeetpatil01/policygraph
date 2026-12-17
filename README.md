@@ -242,7 +242,37 @@ Synthetic data only; no OCR in v1 (scanned PDFs warn, not parsed); no real
 insurer integrations; not a coverage-adjudication tool. Full list in
 [`docs/limitations.md`](docs/limitations.md).
 
-## 15. License
+## 15. Acceptance checklist (v1)
+
+| Requirement | Status |
+|---|---|
+| Backend starts from documented commands | ✅ |
+| Frontend installs and builds from documented commands | ✅ |
+| Synthetic data generator works deterministically | ✅ |
+| PDF and TXT ingestion preserves page/chunk provenance | ✅ |
+| Chunk metadata is stored and retrievable | ✅ |
+| Embeddings and vector retrieval work (or missing setup explained) | ✅ |
+| Entity and relationship schemas validate data | ✅ |
+| Knowledge graph persists / reconstructs correctly | ✅ |
+| Required graph queries work and are bounded | ✅ |
+| Hybrid retrieval merges graph and vector evidence | ✅ |
+| LLM response is structured and validated when a provider is configured | ✅ |
+| Citations are checked against actual retrieved evidence | ✅ |
+| Insufficient-evidence questions produce an abstention | ✅ |
+| Prompt-injection examples do not override system instructions | ✅ |
+| Golden evaluation dataset contains ≥30 labelled cases | ✅ (30) |
+| Metrics are unit-tested and computed from actual run results | ✅ |
+| Evaluation report includes configuration, sample count, failures | ✅ |
+| UI supports upload, ask, citations, graph exploration, evaluation, status | ✅ |
+| No secret is committed; `.env` is ignored | ✅ |
+| Logs/errors do not expose secrets or filesystem paths | ✅ (source paths removed from API) |
+| Backend tests run and results reported | ✅ (103 passed) |
+| Frontend typecheck/build runs and results reported | ✅ |
+| README and technical documentation complete | ✅ |
+| Screenshots / demo materials show the working product | ⏳ Not captured (demo script provided) |
+| Limitations documented honestly | ✅ |
+
+## 16. License
 
 MIT — see [`LICENSE`](LICENSE).
 

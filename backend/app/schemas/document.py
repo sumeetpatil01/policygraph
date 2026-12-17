@@ -51,7 +51,6 @@ class DocumentMetadata(BaseModel):
     effective_date: str | None = None
     expiry_date: str | None = None
     page_count: int = 0
-    source_path: str | None = None
     content_hash: str
     status: str = "ingested"
     warning: str | None = None
