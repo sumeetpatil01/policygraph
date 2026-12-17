@@ -41,7 +41,7 @@ policies, vehicles, claims, and coverage relate.
 | React UI shell + System Status page | ✅ Implemented (Phase 0) |
 | Deterministic synthetic data generator | ✅ Implemented (Phase 1) |
 | PDF/TXT ingestion, chunking, metadata, dedup | ✅ Implemented (Phase 1) |
-| Embeddings + vector search (Chroma) | ⏳ Planned (Phase 2) |
+| Embeddings + vector search (Chroma) | ✅ Implemented (Phase 2) |
 | Entity/relationship extraction + knowledge graph | ⏳ Planned (Phase 3) |
 | Hybrid RAG, grounded answers, citations, abstention | ⏳ Planned (Phase 4) |
 | Golden-set evaluation harness (30+ cases) | ⏳ Planned (Phase 5) |
@@ -154,6 +154,23 @@ model is available and returns an insufficient-evidence response** instead of
 fabricating answers. Ingestion, retrieval, graph exploration, and evaluation
 plumbing still run. A `mock` provider exists for tests only.
 
+### Embeddings
+
+`EMBEDDING_PROVIDER` selects how chunks are vectorized:
+
+- `auto` (default) — use `sentence-transformers` if installed, else the offline
+  `hash` provider. This keeps the app working with no downloads.
+- `sentence_transformers` — real local semantic embeddings. Install the optional
+  extra (large download — CPU torch + model):
+  `pip install -r requirements-embeddings.txt`
+- `hash` — deterministic offline feature hashing (lexical baseline; used by
+  tests/CI). Not a semantic model.
+- `openai` — hosted embeddings (needs `EMBEDDING_API_KEY` or `LLM_API_KEY`).
+
+Vectors are persisted locally in Chroma under `CHROMA_DIR`. The collection name
+encodes the provider + dimension, so switching providers never mixes vectors.
+
+
 ## 11. Example questions
 
 - *What coverage is listed in policy POL-1001?*
@@ -180,13 +197,15 @@ npm run build
 Evaluation harness (Phase 5) will be runnable via
 `backend/scripts/run_evaluation.py` and `POST /api/v1/evaluation/run`.
 
-### Actual results (as of Phase 1)
+### Actual results (as of Phase 2)
 
-- Backend tests: **30 passed** (`pytest`, run 2026-12-17).
+- Backend tests: **44 passed** (`pytest`, run 2026-12-17).
 - Lint: `ruff check .` → **All checks passed**.
 - Synthetic dataset: 5 customers, 5 policies, 5 vehicles, 6 coverage types,
-  10 claims, **16 documents** (4 PDF + 12 TXT); all 16 ingested successfully
-  producing **17 chunks** with preserved page/chunk provenance.
+  10 claims, **16 documents** (4 PDF + 12 TXT); all 16 ingested producing
+  **17 chunks / 17 vectors** with preserved page/chunk provenance.
+- Embeddings: default `auto` resolved to **sentence-transformers**
+  (`all-MiniLM-L6-v2`, dim 384); tests use the offline `hash` provider.
 - Server smoke test: `GET /api/v1/health` →
   `{"status":"ok","app":"PolicyGraph","version":"0.1.0"}`.
 

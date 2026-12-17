@@ -33,8 +33,22 @@ os.environ["LLM_PROVIDER"] = "none"
 
 from app.core.config import get_settings  # noqa: E402
 from app.db.session import Base, get_db  # noqa: E402
+from app.services.embeddings import reset_embedding_provider  # noqa: E402
+from app.services.vector_store import reset_vector_store_cache  # noqa: E402
 
 get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _isolate_chroma(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Point Chroma at a per-test temp dir and use the offline embedding provider."""
+    settings = get_settings()
+    monkeypatch.setattr(settings, "chroma_dir", tmp_path / "chroma", raising=False)
+    reset_embedding_provider()
+    reset_vector_store_cache()
+    yield
+    reset_embedding_provider()
+    reset_vector_store_cache()
 
 
 @pytest.fixture()

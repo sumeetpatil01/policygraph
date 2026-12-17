@@ -48,10 +48,12 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = 1024
 
     # --- Embeddings ---
-    embedding_provider: str = "local"
+    embedding_provider: str = "auto"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     embedding_dimension: int = 384
     embedding_timeout_seconds: float = 30.0
+    embedding_api_key: str = ""
+    embedding_base_url: str = ""
 
     # --- Storage paths ---
     data_dir: Path = Field(default=Path("./data"))

@@ -1,0 +1,6 @@
+# PolicyGraph backend — OPTIONAL embeddings extra.
+# Install for real local semantic embeddings (large download: torch + model):
+#   python -m pip install -r requirements-embeddings.txt
+# Without this, EMBEDDING_PROVIDER=auto falls back to the offline "hash" provider.
+-r requirements.txt
+sentence-transformers>=3,<7

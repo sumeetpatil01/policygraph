@@ -9,12 +9,23 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.errors import PayloadTooLargeError, UnsupportedFileTypeError, ValidationError
+from app.core.errors import (
+    PayloadTooLargeError,
+    ProviderNotConfiguredError,
+    UnsupportedFileTypeError,
+    ValidationError,
+)
 from app.core.logging import get_logger
 from app.db.repositories import DocumentRepository
 from app.schemas.document import Chunk, IngestionResult
 from app.services import pdf_extractor
 from app.services.chunking import chunk_pages
+from app.services.embeddings import EmbeddingProvider, get_embedding_provider
+from app.services.vector_store import (
+    VectorStore,
+    build_chunk_metadata,
+    get_vector_store,
+)
 
 logger = get_logger(__name__)
 
@@ -31,10 +42,30 @@ def _extension(filename: str) -> str:
 class IngestionService:
     """Orchestrates ingestion of a single document from raw bytes."""
 
-    def __init__(self, db: Session) -> None:
+    def __init__(
+        self,
+        db: Session,
+        *,
+        vector_store: VectorStore | None = None,
+        embedder: EmbeddingProvider | None = None,
+    ) -> None:
         self.db = db
         self.repo = DocumentRepository(db)
         self.settings = get_settings()
+        self._vector_store = vector_store
+        self._embedder = embedder
+
+    @property
+    def vector_store(self) -> VectorStore:
+        if self._vector_store is None:
+            self._vector_store = get_vector_store()
+        return self._vector_store
+
+    @property
+    def embedder(self) -> EmbeddingProvider:
+        if self._embedder is None:
+            self._embedder = get_embedding_provider()
+        return self._embedder
 
     def ingest_bytes(
         self,
@@ -137,12 +168,27 @@ class IngestionService:
             self.repo.add_chunks(doc_id, filename, chunks)
         self.db.commit()
 
+        vector_count = 0
+        if chunks:
+            vector_count, vector_warnings = self._index_chunks(
+                document_id=doc_id,
+                chunks=chunks,
+                doc_type=doc_type,
+                policy_id=policy_id,
+                customer_id=customer_id,
+                effective_date=effective_date,
+                expiry_date=expiry_date,
+                source_name=filename,
+            )
+            warnings.extend(vector_warnings)
+
         logger.info(
-            "ingested document_id=%s status=%s pages=%d chunks=%d",
+            "ingested document_id=%s status=%s pages=%d chunks=%d vectors=%d",
             doc_id,
             status,
             extraction.page_count,
             len(chunks),
+            vector_count,
         )
         return IngestionResult(
             document_id=doc_id,
@@ -151,9 +197,55 @@ class IngestionService:
             doc_type=doc_type,
             page_count=extraction.page_count,
             chunk_count=len(chunks),
+            vector_count=vector_count,
             content_hash=content_hash,
             warnings=warnings,
         )
+
+    def _index_chunks(
+        self,
+        *,
+        document_id: str,
+        chunks: list[Chunk],
+        doc_type: str,
+        policy_id: str | None,
+        customer_id: str | None,
+        effective_date: str | None,
+        expiry_date: str | None,
+        source_name: str,
+    ) -> tuple[int, list[str]]:
+        """Embed and upsert chunks into the vector store (best-effort)."""
+        try:
+            vectors = self.embedder.embed_texts([chunk.text for chunk in chunks])
+            metadatas = [
+                build_chunk_metadata(
+                    document_id=document_id,
+                    chunk_index=chunk.chunk_index,
+                    page_number=chunk.page_number,
+                    source_name=source_name,
+                    doc_type=doc_type,
+                    policy_id=policy_id,
+                    customer_id=customer_id,
+                    effective_date=effective_date,
+                    expiry_date=expiry_date,
+                )
+                for chunk in chunks
+            ]
+            written = self.vector_store.add(
+                ids=[chunk.chunk_id for chunk in chunks],
+                embeddings=vectors,
+                documents=[chunk.text for chunk in chunks],
+                metadatas=metadatas,
+            )
+            return written, []
+        except ProviderNotConfiguredError as exc:
+            logger.warning("vector indexing skipped document_id=%s", document_id)
+            return 0, [f"Vector indexing skipped: {exc.message}"]
+        except Exception as exc:  # noqa: BLE001 - indexing must not fail ingestion
+            logger.warning(
+                "vector indexing failed document_id=%s error=%s", document_id, type(exc).__name__
+            )
+            return 0, ["Vector indexing failed; chunks were stored without vectors."]
 
     def _new_document_id(self) -> str:
         return "DOC-" + uuid.uuid4().hex[:12].upper()

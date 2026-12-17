@@ -19,6 +19,7 @@ from app.schemas.document import (
     IngestionResult,
 )
 from app.services.ingestion import IngestionService
+from app.services.vector_store import delete_document_vectors
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -112,5 +113,7 @@ def delete_document(
     if source_path:
         with contextlib.suppress(OSError):
             Path(source_path).unlink(missing_ok=True)
+
+    delete_document_vectors(document_id)
 
     return DeleteResponse(document_id=document_id, deleted=deleted, chunks_deleted=chunks_deleted)

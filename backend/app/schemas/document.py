@@ -82,6 +82,7 @@ class IngestionResult(BaseModel):
     doc_type: str = "other"
     page_count: int = 0
     chunk_count: int = 0
+    vector_count: int = 0
     content_hash: str = ""
     duplicate_of: str | None = None
     warnings: list[str] = Field(default_factory=list)
