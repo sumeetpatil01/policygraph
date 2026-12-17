@@ -70,6 +70,7 @@ class Settings(BaseSettings):
     default_top_k: int = 5
     max_top_k: int = 20
     max_graph_hops: int = 3
+    min_evidence_score: float = 0.2
 
     # ------------------------------------------------------------------ #
     # Derived helpers

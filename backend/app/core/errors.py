@@ -66,6 +66,13 @@ class ProviderNotConfiguredError(PolicyGraphError):
     code = "provider_not_configured"
 
 
+class ProviderError(PolicyGraphError):
+    """A model/provider call failed or timed out at runtime."""
+
+    status_code = 502
+    code = "provider_error"
+
+
 def _error_body(code: str, message: str) -> dict[str, Any]:
     return {
         "error": {
