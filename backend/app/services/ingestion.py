@@ -1,0 +1,165 @@
+"""Document ingestion: validate, extract, chunk, persist, deduplicate."""
+
+from __future__ import annotations
+
+import hashlib
+import uuid
+from pathlib import Path
+
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.errors import PayloadTooLargeError, UnsupportedFileTypeError, ValidationError
+from app.core.logging import get_logger
+from app.db.repositories import DocumentRepository
+from app.schemas.document import Chunk, IngestionResult
+from app.services import pdf_extractor
+from app.services.chunking import chunk_pages
+
+logger = get_logger(__name__)
+
+
+def compute_content_hash(content: bytes) -> str:
+    """Return the SHA-256 hex digest of ``content``."""
+    return hashlib.sha256(content).hexdigest()
+
+
+def _extension(filename: str) -> str:
+    return Path(filename).suffix.lower()
+
+
+class IngestionService:
+    """Orchestrates ingestion of a single document from raw bytes."""
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+        self.repo = DocumentRepository(db)
+        self.settings = get_settings()
+
+    def ingest_bytes(
+        self,
+        *,
+        filename: str,
+        content: bytes,
+        doc_type: str = "other",
+        policy_id: str | None = None,
+        customer_id: str | None = None,
+        effective_date: str | None = None,
+        expiry_date: str | None = None,
+        document_id: str | None = None,
+    ) -> IngestionResult:
+        """Ingest raw bytes and return the outcome. Raises on invalid input."""
+        if not filename or not filename.strip():
+            raise ValidationError("A filename is required.")
+
+        extension = _extension(filename)
+        if extension not in pdf_extractor.SUPPORTED_EXTENSIONS:
+            allowed = ", ".join(sorted(e.lstrip('.') for e in pdf_extractor.SUPPORTED_EXTENSIONS))
+            raise UnsupportedFileTypeError(
+                f"Unsupported file type '{extension or '(none)'}'. Allowed types: {allowed}."
+            )
+
+        if len(content) == 0:
+            raise ValidationError("The uploaded file is empty.")
+        if len(content) > self.settings.max_upload_bytes:
+            raise PayloadTooLargeError(
+                f"File exceeds the {self.settings.max_upload_mb} MB limit."
+            )
+
+        content_hash = compute_content_hash(content)
+        existing = self.repo.get_by_hash(content_hash)
+        if existing is not None:
+            return IngestionResult(
+                document_id=existing.document_id,
+                filename=filename,
+                status="duplicate",
+                doc_type=existing.doc_type,
+                page_count=existing.page_count,
+                chunk_count=self.repo.count_chunks(existing.document_id),
+                content_hash=content_hash,
+                duplicate_of=existing.document_id,
+                warnings=["Identical content was already ingested; duplicate ignored."],
+            )
+
+        doc_id = document_id or self._new_document_id()
+        if self.repo.exists(doc_id):
+            raise ValidationError(f"document_id '{doc_id}' already exists.")
+
+        try:
+            extraction = pdf_extractor.extract_text(filename, content)
+        except Exception as exc:  # noqa: BLE001 - convert to a clean client error
+            logger.warning("extraction failed filename=%s error=%s", filename, type(exc).__name__)
+            raise ValidationError("Could not parse the uploaded document.") from exc
+
+        warnings = list(extraction.warnings)
+        status: str = "ingested"
+        chunks: list[Chunk] = []
+
+        if extraction.is_empty:
+            status = "no_text"
+            warnings.append("Document stored without searchable text.")
+        else:
+            text_chunks = chunk_pages(
+                [(page.page_number, page.text) for page in extraction.pages]
+            )
+            chunks = [
+                Chunk(
+                    chunk_id=f"{doc_id}-C{chunk.chunk_index:04d}",
+                    document_id=doc_id,
+                    page_number=chunk.page_number,
+                    chunk_index=chunk.chunk_index,
+                    text=chunk.text,
+                    source_name=filename,
+                    section_heading=chunk.section_heading,
+                    char_count=len(chunk.text),
+                )
+                for chunk in text_chunks
+            ]
+
+        stored_path = self._store_file(doc_id, extension, content)
+
+        self.repo.add_document(
+            document_id=doc_id,
+            doc_type=doc_type,
+            filename=filename,
+            source_name=filename,
+            content_hash=content_hash,
+            page_count=extraction.page_count,
+            source_path=str(stored_path),
+            policy_id=policy_id,
+            customer_id=customer_id,
+            effective_date=effective_date,
+            expiry_date=expiry_date,
+            status=status,
+            warning="; ".join(warnings) if warnings else None,
+        )
+        if chunks:
+            self.repo.add_chunks(doc_id, filename, chunks)
+        self.db.commit()
+
+        logger.info(
+            "ingested document_id=%s status=%s pages=%d chunks=%d",
+            doc_id,
+            status,
+            extraction.page_count,
+            len(chunks),
+        )
+        return IngestionResult(
+            document_id=doc_id,
+            filename=filename,
+            status=status,
+            doc_type=doc_type,
+            page_count=extraction.page_count,
+            chunk_count=len(chunks),
+            content_hash=content_hash,
+            warnings=warnings,
+        )
+
+    def _new_document_id(self) -> str:
+        return "DOC-" + uuid.uuid4().hex[:12].upper()
+
+    def _store_file(self, doc_id: str, extension: str, content: bytes) -> Path:
+        self.settings.ensure_directories()
+        target = self.settings.upload_path / f"{doc_id}{extension}"
+        target.write_bytes(content)
+        return target

@@ -98,6 +98,24 @@ class Settings(BaseSettings):
     def chroma_path(self) -> Path:
         return self.resolve_path(self.chroma_dir)
 
+    @property
+    def resolved_database_url(self) -> str:
+        """Return ``database_url`` with relative SQLite paths anchored at repo root.
+
+        This keeps the database location consistent whether the app is started
+        from the repository root or from ``backend/``.
+        """
+        url = self.database_url
+        prefix = "sqlite:///"
+        if url.startswith(prefix):
+            raw = url[len(prefix) :]
+            if raw and raw != ":memory:":
+                path = Path(raw)
+                if not path.is_absolute():
+                    path = (REPO_ROOT / path).resolve()
+                return f"{prefix}{path.as_posix()}"
+        return url
+
     # ------------------------------------------------------------------ #
     # Provider status (never exposes secret values)
     # ------------------------------------------------------------------ #

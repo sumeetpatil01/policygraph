@@ -58,10 +58,13 @@ data/documents/
 *.sqlite3
 *.log
 
-# Synthetic + evaluation JSON generated artifacts (keep the generators, not outputs)
+# Synthetic + evaluation generated artifacts (keep generators, not outputs).
 data/synthetic/*.pdf
+data/synthetic/*.txt
 data/synthetic/*.json
 data/synthetic/*.csv
+data/evaluation/*.pdf
+data/evaluation/*.txt
 data/evaluation/*.json
 data/evaluation/*.csv
 !data/synthetic/.gitkeep

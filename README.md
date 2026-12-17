@@ -39,8 +39,8 @@ policies, vehicles, claims, and coverage relate.
 | Repo scaffold, config, structured logging, error envelopes | ✅ Implemented (Phase 0) |
 | Health + system-status API | ✅ Implemented (Phase 0) |
 | React UI shell + System Status page | ✅ Implemented (Phase 0) |
-| Deterministic synthetic data generator | ⏳ Planned (Phase 1) |
-| PDF/TXT ingestion, chunking, metadata | ⏳ Planned (Phase 1) |
+| Deterministic synthetic data generator | ✅ Implemented (Phase 1) |
+| PDF/TXT ingestion, chunking, metadata, dedup | ✅ Implemented (Phase 1) |
 | Embeddings + vector search (Chroma) | ⏳ Planned (Phase 2) |
 | Entity/relationship extraction + knowledge graph | ⏳ Planned (Phase 3) |
 | Hybrid RAG, grounded answers, citations, abstention | ⏳ Planned (Phase 4) |
@@ -118,6 +118,24 @@ Copy-Item ..\.env.example .env      # edit values as needed (never commit .env)
 - API docs: <http://127.0.0.1:8000/docs>
 - Health: `GET http://127.0.0.1:8000/api/v1/health`
 
+### Generate & ingest synthetic demo data
+
+From the `backend` directory (all data is fictional):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\generate_demo_data.py   # writes data/synthetic/*.pdf|*.txt + manifest.json
+.\.venv\Scripts\python.exe scripts\ingest_demo_data.py --reset
+```
+
+This creates 5 customers, 5 policies, 5 vehicles, 6 coverage types, 10 claims,
+and 16 documents (4 PDF + 12 TXT) into a local SQLite database. Inspect results:
+
+```powershell
+curl http://127.0.0.1:8000/api/v1/documents
+curl http://127.0.0.1:8000/api/v1/documents/DOC-5001/chunks
+```
+
+
 ## 9. Frontend — setup & run
 
 ```powershell
@@ -162,10 +180,13 @@ npm run build
 Evaluation harness (Phase 5) will be runnable via
 `backend/scripts/run_evaluation.py` and `POST /api/v1/evaluation/run`.
 
-### Actual results (as of Phase 0)
+### Actual results (as of Phase 1)
 
-- Backend unit tests: **4 passed** (`pytest`, run 2026-12-17).
+- Backend tests: **30 passed** (`pytest`, run 2026-12-17).
 - Lint: `ruff check .` → **All checks passed**.
+- Synthetic dataset: 5 customers, 5 policies, 5 vehicles, 6 coverage types,
+  10 claims, **16 documents** (4 PDF + 12 TXT); all 16 ingested successfully
+  producing **17 chunks** with preserved page/chunk provenance.
 - Server smoke test: `GET /api/v1/health` →
   `{"status":"ok","app":"PolicyGraph","version":"0.1.0"}`.
 
