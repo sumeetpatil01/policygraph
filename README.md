@@ -276,3 +276,13 @@ insurer integrations; not a coverage-adjudication tool. Full list in
 
 MIT — see [`LICENSE`](LICENSE).
 
+---
+
+## Author
+
+**Sumeet Patil**
+
+- GitHub: [github.com/sumeetpatil01](https://github.com/sumeetpatil01)
+- LinkedIn: [linkedin.com/in/sumeet-patil-2b70bb227](https://www.linkedin.com/in/sumeet-patil-2b70bb227)
+- LeetCode: [leetcode.com/u/sumeetpatil01](https://leetcode.com/u/sumeetpatil01/)
+- Portfolio: [sumeetpatil-portfolio](https://main--sumeetpatil-portfolio.netlify.app)
